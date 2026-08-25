@@ -10,6 +10,7 @@ ADBTransfer là ứng dụng macOS native giúp chuyển file từ máy Mac sang
 - Hiển thị trạng thái Connected, Unauthorized và Offline.
 - Tự cập nhật khi người dùng cấp quyền USB Debugging.
 - Hỗ trợ kết nối và pairing Wireless ADB.
+- Pair Wireless ADB bằng QR, tự động dò thiết bị qua mDNS.
 - Chọn một hoặc nhiều file từ Finder.
 - Kéo thả file trực tiếp vào ứng dụng.
 - Loại bỏ file trùng và kiểm tra quyền đọc file.
@@ -60,6 +61,16 @@ Android Platform Tools được lưu trong `ADBDrop/platform-tools` và được
 8. Chọn thư mục đích và nhấn **Send Files**.
 
 ## Sử dụng Wireless ADB
+
+### Pair bằng QR (khuyến nghị)
+
+1. Đảm bảo Mac và Android đang sử dụng cùng một mạng Wi-Fi.
+2. Trong ADBTransfer, mở **Wireless ADB → Scan QR**.
+3. Trên Android, mở **Developer Options → Wireless Debugging**.
+4. Chọn **Pair device with QR code** và quét QR đang hiển thị trên Mac.
+5. ADBTransfer sẽ tự tìm pairing service qua mDNS, pair và chọn thiết bị vừa kết nối.
+
+QR pairing yêu cầu Android 11 trở lên. QR và pairing secret chỉ tồn tại trong phiên pairing, không được lưu vào preferences hoặc log.
 
 ### Kết nối trực tiếp
 

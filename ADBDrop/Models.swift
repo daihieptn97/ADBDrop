@@ -48,7 +48,9 @@ struct AndroidDevice: Identifiable, Equatable, Sendable {
     var androidVersion: String = ""
     var transportID: String = ""
 
-    var isWireless: Bool { serial.contains(":") }
+    var isWireless: Bool {
+        serial.contains(":") || serial.localizedCaseInsensitiveContains("_adb-tls-connect")
+    }
     var connectionTitle: String { isWireless ? "Wireless" : "USB" }
     var displayName: String {
         let name = [manufacturer, model].filter { !$0.isEmpty }.joined(separator: " ")
@@ -181,6 +183,17 @@ struct WirelessEndpoint: Codable, Identifiable, Hashable {
     var id: String { "\(host):\(port)" }
     let host: String
     let port: Int
+}
+
+struct ADBMDNSService: Equatable, Sendable {
+    let name: String
+    let type: String
+    let host: String
+    let port: Int
+
+    var endpoint: WirelessEndpoint {
+        WirelessEndpoint(host: host, port: port)
+    }
 }
 
 extension Int64 {

@@ -26,6 +26,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var recentWirelessEndpoints: [WirelessEndpoint] = []
     @Published private(set) var wirelessStatus: String?
     @Published private(set) var isWirelessBusy = false
+    @Published private(set) var qrPayload: String?
+    @Published private(set) var qrPairingStatus: String?
+    @Published private(set) var isQRPairing = false
 
     private enum Keys {
         static let lastSerial = "lastDeviceSerial"
@@ -39,6 +42,7 @@ final class AppModel: ObservableObject {
     private var adb: ADBService?
     private var monitoringTask: Task<Void, Never>?
     private var transferTask: Task<Void, Never>?
+    private var qrPairingTask: Task<Void, Never>?
     private var currentProcess: Process?
     private var cancellationRequested = false
     private var metadataCache: [String: AndroidDevice] = [:]
@@ -81,6 +85,7 @@ final class AppModel: ObservableObject {
     deinit {
         monitoringTask?.cancel()
         transferTask?.cancel()
+        qrPairingTask?.cancel()
         currentProcess?.terminate()
     }
 
@@ -496,6 +501,91 @@ final class AppModel: ObservableObject {
         } catch {
             wirelessStatus = "Pairing failed: \(error.localizedDescription)"
         }
+    }
+
+    func startQRPairing() {
+        guard adb != nil else {
+            qrPairingStatus = "ADB is not ready."
+            return
+        }
+        qrPairingTask?.cancel()
+
+        let serviceName = "studio-" + randomToken(length: 10)
+        let password = randomToken(length: 16)
+        qrPayload = "WIFI:T:ADB;S:\(serviceName);P:\(password);;"
+        qrPairingStatus = "On Android, choose “Pair device with QR code” and scan this code."
+        isQRPairing = true
+        let existingSerials = Set(devices.map(\.serial))
+
+        qrPairingTask = Task { [weak self] in
+            await self?.discoverAndPairQR(serviceName: serviceName, password: password, existingSerials: existingSerials)
+        }
+    }
+
+    func cancelQRPairing(clearStatus: Bool = false) {
+        qrPairingTask?.cancel()
+        qrPairingTask = nil
+        isQRPairing = false
+        qrPayload = nil
+        if clearStatus { qrPairingStatus = nil }
+    }
+
+    private func discoverAndPairQR(serviceName: String, password: String, existingSerials: Set<String>) async {
+        guard let adb else { return }
+        do {
+            _ = try await adb.checkMDNS()
+            for _ in 0..<90 {
+                try Task.checkCancellation()
+                let services = try await adb.mdnsServices()
+                if let pairingService = services.first(where: {
+                    $0.name == serviceName && $0.type.hasPrefix("_adb-tls-pairing._tcp")
+                }) {
+                    qrPairingStatus = "Phone found. Establishing a secure ADB pairing…"
+                    _ = try await adb.pair(host: pairingService.host, port: pairingService.port, code: password)
+                    qrPayload = nil
+                    qrPairingStatus = "Paired successfully. Waiting for Android to connect…"
+
+                    for _ in 0..<12 {
+                        try Task.checkCancellation()
+                        await refreshDevices(silent: true)
+                        if let newDevice = devices.first(where: {
+                            $0.state == .connected && $0.isWireless && !existingSerials.contains($0.serial)
+                        }) {
+                            selectDevice(newDevice.serial)
+                            qrPairingStatus = "Connected to \(newDevice.displayName)."
+                            bannerMessage = "Wireless ADB connected to \(newDevice.displayName)."
+                            isQRPairing = false
+                            qrPairingTask = nil
+                            return
+                        }
+                        try await Task.sleep(for: .seconds(1))
+                    }
+
+                    qrPairingStatus = "Paired successfully. The device will appear when Wireless debugging advertises its connection service."
+                    isQRPairing = false
+                    qrPairingTask = nil
+                    await refreshDevices()
+                    return
+                }
+                try await Task.sleep(for: .seconds(1))
+            }
+            qrPayload = nil
+            qrPairingStatus = "QR code expired. Generate a new code and scan it again."
+            isQRPairing = false
+            qrPairingTask = nil
+        } catch is CancellationError {
+            // A new QR session or dismissal cancelled this session.
+        } catch {
+            qrPayload = nil
+            qrPairingStatus = "QR pairing failed: \(error.localizedDescription)"
+            isQRPairing = false
+            qrPairingTask = nil
+        }
+    }
+
+    private func randomToken(length: Int) -> String {
+        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789")
+        return String((0..<length).compactMap { _ in alphabet.randomElement() })
     }
 
     private func validateEndpoint(host: String, portText: String) -> WirelessEndpoint? {

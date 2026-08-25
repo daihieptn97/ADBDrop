@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -369,40 +370,129 @@ private struct WirelessConnectionView: View {
                     Text("Wireless ADB").font(.title2.bold())
                     Text("Android → Developer options → Wireless debugging").font(.caption).foregroundStyle(.secondary)
                 }
-                Spacer(); Button("Done") { dismiss() }
+                Spacer(); Button("Done") { model.cancelQRPairing(); dismiss() }
             }.padding(20)
             Divider()
             VStack(alignment: .leading, spacing: 16) {
-                Picker("Mode", selection: $mode) { Text("Connect").tag(0); Text("Pair New Device").tag(1) }.pickerStyle(.segmented)
-                Form {
-                    TextField("IP address or host", text: $host)
-                    if mode == 1 { TextField("Pairing port", text: $pairingPort); SecureField("6-digit pairing code", text: $pairingCode) }
-                    TextField(mode == 1 ? "ADB connection port" : "Port", text: $connectPort)
-                }.formStyle(.grouped)
-                if let status = model.wirelessStatus {
-                    Label(status, systemImage: status.localizedCaseInsensitiveContains("fail") ? "exclamationmark.triangle" : "info.circle")
-                        .font(.callout).foregroundStyle(status.localizedCaseInsensitiveContains("fail") ? .red : .secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                if !model.recentWirelessEndpoints.isEmpty && mode == 0 {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("RECENT").font(.caption2.bold()).foregroundStyle(.secondary)
-                        ForEach(model.recentWirelessEndpoints) { endpoint in
-                            Button(endpoint.id) { host = endpoint.host; connectPort = String(endpoint.port) }.buttonStyle(.plain).foregroundStyle(.blue)
+                Picker("Mode", selection: $mode) {
+                    Text("Scan QR").tag(0)
+                    Text("Pairing Code").tag(1)
+                    Text("Direct Connect").tag(2)
+                }.pickerStyle(.segmented)
+
+                if mode == 0 {
+                    QRPairingPanel(model: model)
+                } else {
+                    Form {
+                        TextField("IP address or host", text: $host)
+                        if mode == 1 {
+                            TextField("Pairing port", text: $pairingPort)
+                            SecureField("6-digit pairing code", text: $pairingCode)
+                        }
+                        TextField(mode == 1 ? "ADB connection port" : "Port", text: $connectPort)
+                    }.formStyle(.grouped)
+                    if let status = model.wirelessStatus {
+                        Label(status, systemImage: status.localizedCaseInsensitiveContains("fail") ? "exclamationmark.triangle" : "info.circle")
+                            .font(.callout).foregroundStyle(status.localizedCaseInsensitiveContains("fail") ? .red : .secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !model.recentWirelessEndpoints.isEmpty && mode == 2 {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("RECENT").font(.caption2.bold()).foregroundStyle(.secondary)
+                            ForEach(model.recentWirelessEndpoints) { endpoint in
+                                Button(endpoint.id) { host = endpoint.host; connectPort = String(endpoint.port) }.buttonStyle(.plain).foregroundStyle(.blue)
+                            }
                         }
                     }
-                }
-                Spacer()
-                HStack {
-                    if model.isWirelessBusy { ProgressView().controlSize(.small) }
                     Spacer()
-                    Button(mode == 0 ? "Connect" : "Pair & Connect") {
-                        Task {
-                            if mode == 0 { await model.connectWireless(host: host, portText: connectPort) }
-                            else { await model.pairWireless(host: host, pairingPortText: pairingPort, code: pairingCode, connectPortText: connectPort); pairingCode = "" }
-                        }
-                    }.buttonStyle(.borderedProminent).disabled(model.isWirelessBusy)
+                    HStack {
+                        if model.isWirelessBusy { ProgressView().controlSize(.small) }
+                        Spacer()
+                        Button(mode == 1 ? "Pair & Connect" : "Connect") {
+                            Task {
+                                if mode == 2 { await model.connectWireless(host: host, portText: connectPort) }
+                                else { await model.pairWireless(host: host, pairingPortText: pairingPort, code: pairingCode, connectPortText: connectPort); pairingCode = "" }
+                            }
+                        }.buttonStyle(.borderedProminent).disabled(model.isWirelessBusy)
+                    }
                 }
             }.padding(20)
-        }.frame(width: 520, height: 480)
+        }
+        .frame(width: 540, height: 570)
+        .task {
+            if model.qrPayload == nil && !model.isQRPairing { model.startQRPairing() }
+        }
+        .onChange(of: mode) { oldMode, newMode in
+            if oldMode == 0 { model.cancelQRPairing() }
+            if newMode == 0 { model.startQRPairing() }
+        }
+        .onDisappear { model.cancelQRPairing() }
+    }
+}
+
+private struct QRPairingPanel: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        VStack(spacing: 14) {
+            if let payload = model.qrPayload, let image = makeQRCode(from: payload) {
+                Image(nsImage: image)
+                    .interpolation(.none)
+                    .resizable()
+                    .frame(width: 230, height: 230)
+                    .padding(12)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                    .shadow(color: .black.opacity(0.10), radius: 10, y: 4)
+                    .accessibilityLabel("ADB wireless pairing QR code")
+            } else if model.isQRPairing {
+                ProgressView().controlSize(.large).frame(height: 254)
+            } else {
+                Image(systemName: qrResultSymbol)
+                    .font(.system(size: 50)).foregroundStyle(qrResultColor).frame(height: 254)
+            }
+
+            if let status = model.qrPairingStatus {
+                HStack(alignment: .top, spacing: 8) {
+                    if model.isQRPairing { ProgressView().controlSize(.small) }
+                    Text(status).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                }.font(.callout).foregroundStyle(qrResultColor)
+            }
+
+            VStack(spacing: 4) {
+                Text("On Android 11 or later").font(.caption.weight(.semibold))
+                Text("Wireless debugging → Pair device with QR code")
+                    .font(.caption).foregroundStyle(.secondary)
+                Text("Keep the Mac and Android device on the same Wi-Fi network.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Button(model.isQRPairing ? "Generate New QR" : "Generate QR") {
+                model.startQRPairing()
+            }.buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var qrResultSymbol: String {
+        let status = model.qrPairingStatus ?? ""
+        return status.localizedCaseInsensitiveContains("connected") || status.localizedCaseInsensitiveContains("success")
+            ? "checkmark.circle.fill" : "qrcode"
+    }
+
+    private var qrResultColor: Color {
+        let status = model.qrPairingStatus ?? ""
+        if status.localizedCaseInsensitiveContains("fail") || status.localizedCaseInsensitiveContains("expired") { return .red }
+        if status.localizedCaseInsensitiveContains("connected") || status.localizedCaseInsensitiveContains("success") { return .green }
+        return .secondary
+    }
+
+    private func makeQRCode(from payload: String) -> NSImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(payload.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 10, y: 10)) else { return nil }
+        let representation = NSCIImageRep(ciImage: output)
+        let image = NSImage(size: representation.size)
+        image.addRepresentation(representation)
+        return image
     }
 }

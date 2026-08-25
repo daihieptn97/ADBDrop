@@ -139,6 +139,38 @@ final class ADBService {
         guard result.exitCode == 0 else { throw ADBServiceError.commandFailed(result.combinedOutput) }
     }
 
+    func checkMDNS() async throws -> String {
+        let result = try await runner.run(executable: executableURL, arguments: ["mdns", "check"], timeout: 10)
+        let output = result.combinedOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard result.exitCode == 0 else { throw ADBServiceError.commandFailed(output) }
+        return output
+    }
+
+    func mdnsServices() async throws -> [ADBMDNSService] {
+        let result = try await runner.run(executable: executableURL, arguments: ["mdns", "services"], timeout: 10)
+        guard result.exitCode == 0 else { throw ADBServiceError.commandFailed(result.combinedOutput) }
+
+        return result.stdout.split(separator: "\n").compactMap { rawLine in
+            let columns = rawLine.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+            guard columns.count >= 3,
+                  columns[1].hasPrefix("_adb"),
+                  let endpoint = parseMDNSEndpoint(columns[2]) else { return nil }
+            return ADBMDNSService(name: columns[0], type: columns[1], host: endpoint.host, port: endpoint.port)
+        }
+    }
+
+    private func parseMDNSEndpoint(_ value: String) -> (host: String, port: Int)? {
+        if value.hasPrefix("["), let closingBracket = value.lastIndex(of: "]") {
+            let host = String(value[value.index(after: value.startIndex)..<closingBracket])
+            let portStart = value.index(closingBracket, offsetBy: 2, limitedBy: value.endIndex) ?? value.endIndex
+            guard portStart < value.endIndex, let port = Int(value[portStart...]) else { return nil }
+            return (host, port)
+        }
+        guard let separator = value.lastIndex(of: ":"),
+              let port = Int(value[value.index(after: separator)...]) else { return nil }
+        return (String(value[..<separator]), port)
+    }
+
     func prepareDestination(serial: String, path: String) async throws {
         let result = try await runner.run(
             executable: executableURL,

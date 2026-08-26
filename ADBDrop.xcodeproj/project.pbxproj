@@ -6,9 +6,48 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7AF1000E303D6A4D004F9D33 /* ADBDropFinder.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7AF10001303D6A4D004F9D33 /* ADBDropFinder.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7AF1000D303D6A4D004F9D33 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6D48889B303D6A4D004F9D33 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AF10008303D6A4D004F9D33;
+			remoteInfo = ADBDropFinder;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7AF10007303D6A4D004F9D33 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7AF1000E303D6A4D004F9D33 /* ADBDropFinder.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		6D4888A3303D6A4D004F9D33 /* ADBDrop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ADBDrop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7AF10001303D6A4D004F9D33 /* ADBDropFinder.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ADBDropFinder.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7AF1000F303D6A4D004F9D33 /* Exceptions for "ADBDropFinder" folder in "ADBDropFinder" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7AF10008303D6A4D004F9D33 /* ADBDropFinder */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		6D4888A5303D6A4D004F9D33 /* ADBDrop */ = {
@@ -16,10 +55,25 @@
 			path = ADBDrop;
 			sourceTree = "<group>";
 		};
+		7AF10002303D6A4D004F9D33 /* ADBDropFinder */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7AF1000F303D6A4D004F9D33 /* Exceptions for "ADBDropFinder" folder in "ADBDropFinder" target */,
+			);
+			path = ADBDropFinder;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		6D4888A0303D6A4D004F9D33 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AF10005303D6A4D004F9D33 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				6D4888A5303D6A4D004F9D33 /* ADBDrop */,
+				7AF10002303D6A4D004F9D33 /* ADBDropFinder */,
 				6D4888A4303D6A4D004F9D33 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +96,7 @@
 			isa = PBXGroup;
 			children = (
 				6D4888A3303D6A4D004F9D33 /* ADBDrop.app */,
+				7AF10001303D6A4D004F9D33 /* ADBDropFinder.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,10 +111,12 @@
 				6D48889F303D6A4D004F9D33 /* Sources */,
 				6D4888A0303D6A4D004F9D33 /* Frameworks */,
 				6D4888A1303D6A4D004F9D33 /* Resources */,
+				7AF10007303D6A4D004F9D33 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				7AF1000C303D6A4D004F9D33 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				6D4888A5303D6A4D004F9D33 /* ADBDrop */,
@@ -69,6 +127,28 @@
 			productName = ADBDrop;
 			productReference = 6D4888A3303D6A4D004F9D33 /* ADBDrop.app */;
 			productType = "com.apple.product-type.application";
+		};
+		7AF10008303D6A4D004F9D33 /* ADBDropFinder */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AF10009303D6A4D004F9D33 /* Build configuration list for PBXNativeTarget "ADBDropFinder" */;
+			buildPhases = (
+				7AF10004303D6A4D004F9D33 /* Sources */,
+				7AF10005303D6A4D004F9D33 /* Frameworks */,
+				7AF10006303D6A4D004F9D33 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7AF10002303D6A4D004F9D33 /* ADBDropFinder */,
+			);
+			name = ADBDropFinder;
+			packageProductDependencies = (
+			);
+			productName = ADBDropFinder;
+			productReference = 7AF10001303D6A4D004F9D33 /* ADBDropFinder.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -81,6 +161,9 @@
 				LastUpgradeCheck = 2650;
 				TargetAttributes = {
 					6D4888A2303D6A4D004F9D33 = {
+						CreatedOnToolsVersion = 26.5;
+					};
+					7AF10008303D6A4D004F9D33 = {
 						CreatedOnToolsVersion = 26.5;
 					};
 				};
@@ -100,12 +183,20 @@
 			projectRoot = "";
 			targets = (
 				6D4888A2303D6A4D004F9D33 /* ADBDrop */,
+				7AF10008303D6A4D004F9D33 /* ADBDropFinder */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		6D4888A1303D6A4D004F9D33 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AF10006303D6A4D004F9D33 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +213,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7AF10004303D6A4D004F9D33 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7AF1000C303D6A4D004F9D33 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AF10008303D6A4D004F9D33 /* ADBDropFinder */;
+			targetProxy = 7AF1000D303D6A4D004F9D33 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		6D4888AC303D6A4E004F9D33 /* Debug */ = {
@@ -250,6 +356,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ADBDrop/ADBDrop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -283,6 +390,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ADBDrop/ADBDrop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -311,6 +419,67 @@
 			};
 			name = Release;
 		};
+		7AF1000A303D6A4D004F9D33 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ADBDropFinder/ADBDropFinder.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YG8X3KPMR6;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ADBDropFinder/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hieptran.ADBDrop.FinderExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7AF1000B303D6A4D004F9D33 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ADBDropFinder/ADBDropFinder.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YG8X3KPMR6;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ADBDropFinder/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hieptran.ADBDrop.FinderExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -328,6 +497,15 @@
 			buildConfigurations = (
 				6D4888AF303D6A4E004F9D33 /* Debug */,
 				6D4888B0303D6A4E004F9D33 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7AF10009303D6A4D004F9D33 /* Build configuration list for PBXNativeTarget "ADBDropFinder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AF1000A303D6A4D004F9D33 /* Debug */,
+				7AF1000B303D6A4D004F9D33 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

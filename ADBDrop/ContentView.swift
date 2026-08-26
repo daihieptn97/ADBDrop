@@ -1,5 +1,6 @@
 import AppKit
 import CoreImage.CIFilterBuiltins
+import FinderSync
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -349,6 +350,16 @@ private struct SettingsPopover: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Settings").font(.headline)
             Toggle("Notify when transfers finish", isOn: $model.notificationsEnabled)
+            Divider()
+            HStack {
+                Label("Finder Extension", systemImage: FIFinderSyncController.isExtensionEnabled ? "checkmark.circle.fill" : "exclamationmark.circle")
+                Spacer()
+                Text(FIFinderSyncController.isExtensionEnabled ? "Enabled" : "Disabled")
+                    .foregroundStyle(FIFinderSyncController.isExtensionEnabled ? .green : .secondary)
+            }
+            Button("Manage Finder Extension…") {
+                FIFinderSyncController.showExtensionManagementInterface()
+            }
             Divider()
             Button("Restart ADB", action: model.restartADB).disabled(model.isTransferring)
         }.padding(16).frame(width: 280)

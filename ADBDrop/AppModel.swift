@@ -43,6 +43,8 @@ final class AppModel: ObservableObject {
     private var monitoringTask: Task<Void, Never>?
     private var transferTask: Task<Void, Never>?
     private var qrPairingTask: Task<Void, Never>?
+    private var finderRequestTask: Task<Void, Never>?
+    private var pendingFinderURLs: [URL] = []
     private var currentProcess: Process?
     private var cancellationRequested = false
     private var metadataCache: [String: AndroidDevice] = [:]
@@ -86,6 +88,7 @@ final class AppModel: ObservableObject {
         monitoringTask?.cancel()
         transferTask?.cancel()
         qrPairingTask?.cancel()
+        finderRequestTask?.cancel()
         currentProcess?.terminate()
     }
 
@@ -147,6 +150,7 @@ final class AppModel: ObservableObject {
                 }
             }
             devices = discovered
+            FinderBridge.publish(devices: discovered)
             restoreSelection()
 
             if isTransferring, let selectedSerial, !discovered.contains(where: { $0.serial == selectedSerial && $0.state == .connected }) {
@@ -200,8 +204,13 @@ final class AppModel: ObservableObject {
     }
 
     func addFiles(_ urls: [URL]) {
-        guard !isTransferring else { return }
+        _ = enqueueFiles(urls, reusePendingItems: false)
+    }
+
+    private func enqueueFiles(_ urls: [URL], reusePendingItems: Bool) -> [UUID] {
+        guard !isTransferring else { return [] }
         var errors: [String] = []
+        var itemIDs: [UUID] = []
         for originalURL in urls {
             let url = originalURL.resolvingSymlinksInPath().standardizedFileURL
             let scoped = url.startAccessingSecurityScopedResource()
@@ -216,15 +225,21 @@ final class AppModel: ObservableObject {
                 errors.append("\(url.lastPathComponent): cannot be read")
                 continue
             }
-            guard !queue.contains(where: { $0.canonicalPath == url.path }) else {
+            if let existing = queue.first(where: { $0.canonicalPath == url.path && $0.state == .pending }) {
                 if scoped { url.stopAccessingSecurityScopedResource() }
-                errors.append("\(url.lastPathComponent): already in the queue")
+                if reusePendingItems {
+                    itemIDs.append(existing.id)
+                } else {
+                    errors.append("\(url.lastPathComponent): already in the queue")
+                }
                 continue
             }
             do {
                 let values = try url.resourceValues(forKeys: [.fileSizeKey, .totalFileAllocatedSizeKey])
                 let size = Int64(values.fileSize ?? values.totalFileAllocatedSize ?? 0)
-                queue.append(TransferItem(url: url, canonicalPath: url.path, fileSize: size, hasSecurityScope: scoped))
+                let item = TransferItem(url: url, canonicalPath: url.path, fileSize: size, hasSecurityScope: scoped)
+                queue.append(item)
+                itemIDs.append(item.id)
             } catch {
                 if scoped { url.stopAccessingSecurityScopedResource() }
                 errors.append("\(url.lastPathComponent): cannot read file information")
@@ -232,6 +247,69 @@ final class AppModel: ObservableObject {
         }
         if !errors.isEmpty { bannerMessage = errors.joined(separator: "\n") }
         if !queue.isEmpty, sessionState != .idle { sessionState = .idle }
+        return itemIDs
+    }
+
+    func handleFinderURL(_ url: URL) {
+        guard url.isFileURL else { return }
+        logger.info("Received Finder item: \(url.lastPathComponent, privacy: .public)")
+        pendingFinderURLs.append(url)
+        finderRequestTask?.cancel()
+        finderRequestTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            await self?.processFinderRequest()
+        }
+    }
+
+    private func processFinderRequest() async {
+        let urls = pendingFinderURLs
+        pendingFinderURLs.removeAll()
+        guard !urls.isEmpty else { return }
+
+        let request = FinderBridge.consumeRequest()
+        let targetSerial = request.flatMap { Date().timeIntervalSince($0.createdAt) < 30 ? $0.targetSerial : nil }
+        let itemIDs = enqueueFiles(urls, reusePendingItems: true)
+        guard !itemIDs.isEmpty else { return }
+
+        for _ in 0..<20 where adb == nil {
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        guard adb != nil else {
+            await showFinderDeviceError("ADB is unavailable. Open ADBTransfer to review the error.")
+            return
+        }
+
+        await refreshDevices(silent: true)
+        if let targetSerial {
+            guard devices.contains(where: { $0.serial == targetSerial && $0.state == .connected }) else {
+                await showFinderDeviceError("The selected Android device is no longer connected.")
+                return
+            }
+            selectDevice(targetSerial)
+        } else {
+            let connected = devices.filter { $0.state == .connected }
+            guard connected.count == 1 else {
+                let message = connected.isEmpty
+                    ? "No Android device connected."
+                    : "Choose an Android device in ADBTransfer before sending these files."
+                await showFinderDeviceError(message)
+                return
+            }
+            selectDevice(connected[0].serial)
+        }
+
+        beginTransfer(itemIDs: itemIDs)
+    }
+
+    private func showFinderDeviceError(_ message: String) async {
+        bannerMessage = message
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        await sendNotification(
+            title: "ADBDrop",
+            body: message,
+            categoryIdentifier: "finderNoDevice"
+        )
     }
 
     func removeItem(id: UUID) {
@@ -272,15 +350,18 @@ final class AppModel: ObservableObject {
         sessionState = .idle
     }
 
-    func beginTransfer() {
-        guard canSend else { return }
+    func beginTransfer(itemIDs requestedItemIDs: [UUID]? = nil) {
+        guard !isTransferring, selectedDevice?.state == .connected, resolvedDestination != nil else { return }
+        let itemIDs = requestedItemIDs ?? queue.filter { $0.state == .pending }.map(\.id)
+        guard itemIDs.contains(where: { id in queue.contains(where: { $0.id == id && $0.state == .pending }) }) else { return }
         transferTask?.cancel()
-        transferTask = Task { [weak self] in await self?.runTransfer() }
+        transferTask = Task { [weak self] in await self?.runTransfer(requestedItemIDs: itemIDs) }
     }
 
-    private func runTransfer() async {
+    private func runTransfer(requestedItemIDs: [UUID]) async {
         guard let adb, let serial = selectedSerial, let destination = resolvedDestination else { return }
-        let itemIDs = queue.filter { $0.state == .pending }.map(\.id)
+        let requestedSet = Set(requestedItemIDs)
+        let itemIDs = queue.filter { requestedSet.contains($0.id) && $0.state == .pending }.map(\.id)
         guard !itemIDs.isEmpty else { return }
         cancellationRequested = false
         sessionState = .preparing
@@ -383,7 +464,13 @@ final class AppModel: ObservableObject {
             sessionProgress = 1
             let deviceName = devices.first(where: { $0.serial == serial })?.displayName ?? serial
             bannerMessage = "Sent \(itemIDs.count) file\(itemIDs.count == 1 ? "" : "s") to \(deviceName)."
-            await sendNotification(title: "Transfer complete", body: bannerMessage ?? "All files were sent.")
+            let notificationBody: String
+            if itemIDs.count == 1, let fileName = queue.first(where: { $0.id == itemIDs[0] })?.fileName {
+                notificationBody = "✓ \(fileName) sent to \(deviceName)"
+            } else {
+                notificationBody = bannerMessage ?? "All files were sent."
+            }
+            await sendNotification(title: "ADBDrop", body: notificationBody)
         } else {
             sessionState = .completedWithErrors
             bannerMessage = "\(itemIDs.count - failures) succeeded, \(failures) failed. You can retry the failed files."
@@ -605,7 +692,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func sendNotification(title: String, body: String) async {
+    private func sendNotification(title: String, body: String, categoryIdentifier: String? = nil) async {
         guard notificationsEnabled else { return }
         let center = UNUserNotificationCenter.current()
         do {
@@ -615,6 +702,7 @@ final class AppModel: ObservableObject {
             content.title = title
             content.body = body
             content.sound = .default
+            if let categoryIdentifier { content.categoryIdentifier = categoryIdentifier }
             try await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
         } catch {
             logger.warning("Notification failed: \(error.localizedDescription, privacy: .public)")

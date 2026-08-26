@@ -22,6 +22,7 @@ ADBTransfer là ứng dụng macOS native giúp chuyển file từ máy Mac sang
 - Thông báo khi quá trình truyền hoàn tất.
 - Nhớ thiết bị, thư mục và Wireless endpoint được sử dụng gần nhất.
 - Bundle sẵn ADB, không phụ thuộc Homebrew hoặc Android Studio.
+- Gửi file trực tiếp từ menu chuột phải của Finder.
 
 ## Yêu cầu
 
@@ -59,6 +60,30 @@ Android Platform Tools được lưu trong `ADBDrop/platform-tools` và được
 6. Chọn thiết bị trong thanh bên của ADBTransfer.
 7. Kéo thả hoặc chọn file.
 8. Chọn thư mục đích và nhấn **Send Files**.
+
+## Gửi trực tiếp từ Finder
+
+ADBTransfer đi kèm Finder Sync extension. Sau khi cài hoặc chạy app lần đầu:
+
+1. Mở **ADBTransfer → Settings**.
+2. Chọn **Manage Finder Extension…**.
+3. Bật **ADBTransfer Finder** trong phần Finder Extensions của macOS.
+4. Kết nối Android và giữ ADBTransfer chạy để danh sách thiết bị trong Finder luôn được cập nhật.
+5. Trong Finder, chọn một hoặc nhiều file rồi chuột phải.
+6. Chọn **ADBTransfer → Send to &lt;tên thiết bị&gt;**.
+
+Nếu có nhiều thiết bị đang kết nối, menu hiển thị từng thiết bị riêng. ADBTransfer kiểm tra lại serial và trạng thái thiết bị trước khi gửi, vì vậy snapshot cũ trong Finder không thể khiến file được gửi nhầm sang thiết bị khác.
+
+Nếu không có thiết bị, menu hiển thị **Send with ADBTransfer**. Main app sẽ mở màn hình hướng dẫn kết nối và gửi notification **No Android device connected** với nút **Open ADBDrop**.
+
+Khi truyền một file thành công, notification có dạng:
+
+```text
+ADBDrop
+✓ video.mp4 sent to Pixel 7 Pro
+```
+
+Finder extension chỉ chuyển URL file và serial mong muốn cho main app qua App Group. Extension không trực tiếp chạy ADB; mọi kiểm tra và truyền file vẫn được thực hiện bởi `ADBService` trong ADBTransfer.
 
 ## Sử dụng Wireless ADB
 
@@ -115,6 +140,10 @@ ADBDrop/
 ├── Models.swift           # Device, queue, destination và error models
 ├── Assets.xcassets        # Tài nguyên giao diện
 └── platform-tools/        # ADB được bundle cùng ứng dụng
+ADBDropFinder/
+├── FinderSync.swift       # Menu chuột phải và chuyển URL sang main app
+├── Info.plist             # Khai báo Finder Sync extension
+└── ADBDropFinder.entitlements
 ```
 
 ## Kiến trúc
